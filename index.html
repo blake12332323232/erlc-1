@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ERLC Tracker</title>
+<style>
+    :root {
+        --ios-blue: #007AFF;
+        --ios-bg: #F2F2F7;
+    }
+    body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        background-color: var(--ios-bg);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        margin: 0;
+    }
+    .app-card {
+        background: white;
+        width: 90%;
+        max-width: 400px;
+        padding: 30px;
+        border-radius: 20px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        text-align: center;
+        overflow-y: auto;
+        max-height: 90vh;
+    }
+    h1 { font-size: 1.2rem; color: #8E8E93; text-transform: uppercase; margin-bottom: 5px; }
+    .server-name { font-size: 1.5rem; font-weight: bold; margin-bottom: 10px; }
+    .count-circle {
+        width: 150px;
+        height: 150px;
+        border: 8px solid var(--ios-blue);
+        border-radius: 50%;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        margin: 0 auto 20px;
+    }
+    .number { font-size: 3rem; font-weight: 800; color: #1C1C1E; }
+    .label { color: #8E8E93; font-size: 0.9rem; }
+    button {
+        background-color: var(--ios-blue);
+        color: white;
+        border: none;
+        padding: 15px 40px;
+        border-radius: 12px;
+        font-size: 1rem;
+        font-weight: 600;
+        width: 100%;
+        cursor: pointer;
+        transition: opacity 0.2s;
+        margin-bottom: 15px;
+    }
+    button:active { opacity: 0.7; }
+    .player-list {
+        text-align: left;
+        max-height: 150px;
+        overflow-y: auto;
+        border-top: 1px solid #ccc;
+        padding-top: 10px;
+        font-size: 0.9rem;
+    }
+    .player-list li {
+        padding: 3px 0;
+        border-bottom: 1px solid #eee;
+    }
+</style>
+</head>
+<body>
+
+<div class="app-card">
+    <h1>Live Server Status</h1>
+    <div id="serverName" class="server-name">Loading...</div>
+
+    <div class="count-circle">
+        <div id="playerCount" class="number">--</div>
+        <div class="label" id="playerMax">PLAYERS</div>
+    </div>
+
+    <button onclick="fetchData()">Refresh Stats</button>
+
+    <ul id="playerList" class="player-list">
+        <li>Loading players...</li>
+    </ul>
+</div>
+
+<script>
+const API_KEY = "EDDWtdxdqpkBgXETYTuW-AoNQALiSbkgCjoRweBqzKzyFMcyjZRQrJQUmNEfV";
+const SERVER_URL = "https://api.policeroleplay.community/v1/server";
+const PLAYERS_URL = "https://api.policeroleplay.community/v1/server/players";
+
+async function fetchData() {
+    const btn = document.querySelector('button');
+    btn.innerText = "Updating...";
+
+    try {
+        // Get server info
+        const serverResp = await fetch(SERVER_URL, {
+            headers: { "Server-Key": API_KEY }
+        });
+        if (!serverResp.ok) throw new Error("Server info fetch failed");
+        const serverData = await serverResp.json();
+
+        document.getElementById('serverName').innerText = serverData.Name || "Unknown Server";
+        document.getElementById('playerCount').innerText = serverData.CurrentPlayers ?? "--";
+        document.getElementById('playerMax').innerText = `of ${serverData.MaxPlayers ?? "--"} PLAYERS`;
+
+        // Get full player list
+        const playersResp = await fetch(PLAYERS_URL, {
+            headers: { "Server-Key": API_KEY }
+        });
+        if (!playersResp.ok) throw new Error("Players fetch failed");
+        const players = await playersResp.json();
+
+        const listEl = document.getElementById('playerList');
+        listEl.innerHTML = ""; // Clear previous
+
+        if (players.length === 0) {
+            listEl.innerHTML = "<li>No players online</li>";
+        } else {
+            players.forEach(p => {
+                const li = document.createElement("li");
+                li.textContent = `${p.Player} (${p.Team})`;
+                listEl.appendChild(li);
+            });
+        }
+
+    } catch (error) {
+        alert("Error fetching server data. Check API key or server status!");
+        console.error(error);
+        document.getElementById('playerList').innerHTML = "<li>Error loading players</li>";
+    } finally {
+        btn.innerText = "Refresh Stats";
+    }
+}
+
+// Auto-load on open
+fetchData();
+</script>
+
+</body>
+</html>
